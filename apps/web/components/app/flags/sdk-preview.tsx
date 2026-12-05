@@ -1,4 +1,5 @@
-import { CopyIcon } from "lucide-react";
+import env from "@/shared/env";
+import { CopyButton } from "@/components/app/copy-button";
 import { cn } from "cn";
 import type { FlagType, FlagVariationValue } from "@iwifunni/contracts";
 
@@ -11,12 +12,6 @@ interface SdkPreviewProps {
   readonly className?: string;
 }
 
-/**
- * Read-only SDK snippet.
- *
- * Copy is presentational for now — the clipboard API needs a client boundary
- * and the snippet is not sourced from a live config yet.
- */
 export function SdkPreview({
   lines,
   language = "TypeScript",
@@ -29,7 +24,7 @@ export function SdkPreview({
         <h2 className="text-[12px] font-medium">{title}</h2>
         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-[10px]">
           {language}
-          <CopyIcon aria-hidden="true" className="size-3" />
+          <CopyButton value={lines.join("\n")} label={title} />
         </span>
       </header>
 
@@ -51,7 +46,7 @@ const GETTERS: Record<FlagType, { method: string; type: string }> = {
   boolean: { method: "getBoolean", type: "boolean" },
   string: { method: "getString", type: "string" },
   number: { method: "getNumber", type: "number" },
-  json: { method: "getJson<CheckoutConfig>", type: "CheckoutConfig" },
+  json: { method: "getJSON", type: "unknown" },
 };
 
 /**
@@ -91,6 +86,7 @@ export function sdkSnippet(options: {
     'import { FeatureFlags } from "@iwifunni-flag/core";',
     "",
     "const client = new FeatureFlags({",
+    `  baseUrl: ${JSON.stringify(env.apiUrl)},`,
     '  sdkKey: process.env.IWIFUNNI_SDK_KEY,',
     ...(environment ? [`  environment: "${environment}",`] : []),
     "});",

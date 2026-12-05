@@ -75,7 +75,7 @@ export function AuditLogView({
       if (event.ageHours > rangeHours[range]) return false;
       if (!needle) return true;
 
-      return [event.actorName, event.verb, event.target ?? "", event.context]
+      return [event.actorName, event.verb, event.target ?? "", event.context, ...event.changes.map((change) => `${change.field} ${change.value}`)]
         .join(" ")
         .toLowerCase()
         .includes(needle);

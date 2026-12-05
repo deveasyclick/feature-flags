@@ -83,7 +83,7 @@ type CreateFlagErrors = FieldErrors<CreateFlagField>;
 function blankValue(type: FlagType, position: number): FlagVariationValue {
   switch (type) {
     case "boolean":
-      return false;
+      return position === 1;
     case "number":
       return position === 1 ? 1 : 0;
     case "json":

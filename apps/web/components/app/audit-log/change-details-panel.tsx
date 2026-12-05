@@ -1,13 +1,5 @@
-import { UndoIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { AuditEventView } from "@/components/app/audit-log/audit-log-types";
 
-/**
- * Detail panel for the selected event.
- *
- * Read-only, so it stays a Server Component boundary-free child of the view; the
- * revert action is disabled and marked as such rather than pretending to work.
- */
 export function ChangeDetailsPanel({ event }: { readonly event: AuditEventView | null }) {
   if (event === null) {
     return (
@@ -82,16 +74,7 @@ export function ChangeDetailsPanel({ event }: { readonly event: AuditEventView |
           </p>
         )}
 
-        <Button
-          variant="outline"
-          size="sm"
-          disabled
-          title="Revert — coming soon"
-          className="mt-3 w-full gap-1.5 text-[11px]"
-        >
-          <UndoIcon aria-hidden="true" className="size-3.5" />
-          Revert this change
-        </Button>
+        <p className="mt-3 text-[11px] text-muted-foreground">Audit records cannot be changed. To restore a flag configuration, open the flag’s History tab.</p>
       </div>
     </section>
   );
