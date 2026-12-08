@@ -19,7 +19,7 @@
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate --config src/modules/auth/auth.cli.ts --output src/db/auth-schema.generated.ts"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.5",
+    "@better-auth/drizzle-adapter": "^1.7.7",
     "@iwifunni/contracts": "workspace:*",
     "@iwifunni/engine": "workspace:*",
     "@getbrevo/brevo": "^6.0.3",
@@ -27,14 +27,14 @@
     "@sentry/hono": "^11.7.0",
     "@sentry/node": "^11.7.0",
     "@sentry/profiling-node": "^11.7.0",
-    "better-auth": "^1.7.5",
+    "better-auth": "^1.7.7",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.8",
     "mjml": "^5.4.1",
     "pg": "^8.23.0",
     "pino": "^10.1.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
