@@ -1,5 +1,6 @@
 packages:
   - "apps/*"
+  - "examples/*"
   - "packages/*"
 
 # Keep the content-addressable store inside the repository instead of the

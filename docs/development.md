@@ -243,3 +243,30 @@ recorded in `apps/api/.env.example`: keep `instances × DATABASE_POOL_MAX` below
 - `.gitignore` — ignored env files and generated artifacts.
 - `apps/web/README.md` — dashboard routes, components and fixture-backed screens.
 - `docs/architecture.md` — the decision record this page cites by section number.
+
+## Deploy to Dokku on InterServer
+
+Each push to GitHub's `main` branch runs **Validate**. When all checks pass,
+GitHub pushes that exact commit to `main` on the existing Dokku app
+`flags-api`. This is the CI equivalent of running `git push flags main`.
+Pull requests run the checks only.
+
+Before the first push, create a GitHub `production` environment under
+**Settings → Environments**, restrict its deployment branches to `main`,
+and configure these three values.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `DOKKU_REMOTE` | Output of `git remote get-url --push flags` from your local checkout |
+| Secret | `VPS_SSH_KEY` | Dedicated private SSH key for Actions, usable without a passphrase |
+| Secret | `VPS_KNOWN_HOSTS` | Verified OpenSSH host entry for the server in that remote URL |
+
+Register the matching **public** key on the VPS with
+`dokku ssh-keys:add github-actions < github-actions.pub`. For the host entry,
+use the SSH hostname or IP from the remote URL followed by a space and the
+contents of `/etc/ssh/ssh_host_ed25519_key.pub` read through the VPS console.
+For a custom SSH port use `[host]:port` as the first field.
+
+To trigger a run manually, choose **Actions → Validate → Run workflow → main**.
+The deploy job shows the output of the Dokku push. A rejected push fails the
+job and preserves the remote branch history.

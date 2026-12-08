@@ -1,0 +1,33 @@
+name: Deploy to Dokku
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dokku-flags-api
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push checked commit to Dokku
+        env:
+          DOKKU_REMOTE: ${{ vars.DOKKU_REMOTE }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND='ssh -i "$RUNNER_TEMP/deploy-key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts"'
+          git remote add flags "${DOKKU_REMOTE:?Set DOKKU_REMOTE in the production environment}"
+          git push flags "$GITHUB_SHA:refs/heads/main"
