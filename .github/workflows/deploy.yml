@@ -1,6 +1,11 @@
 name: Deploy to Dokku
 on:
   workflow_call:
+    secrets:
+      VPS_SSH_KEY:
+        required: false
+      VPS_KNOWN_HOSTS:
+        required: false
 
 permissions:
   contents: read
@@ -25,6 +30,8 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+          : "${SSH_KEY:?GitHub Actions could not read VPS_SSH_KEY}"
+          : "${KNOWN_HOSTS:?GitHub Actions could not read VPS_KNOWN_HOSTS}"
           umask 077
           printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy-key"
           printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
