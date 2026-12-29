@@ -2,7 +2,7 @@
 FROM node:24-alpine AS builder
 # Install libc6-compat for potential native C binary support
 RUN apk add --no-cache libc6-compat
-RUN npm install --global pnpm@12.4.1
+RUN npm install --global pnpm@12.31.0
 
 WORKDIR /app
 
