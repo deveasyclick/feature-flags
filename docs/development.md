@@ -94,6 +94,7 @@ or invalid value and the process exits at startup.
 | `REDIS_URL`            | no       | —                       | Redis connection string; an empty value is treated as unset. See §8.1.                 |
 | `BETTER_AUTH_SECRET`   | yes      | —                       | Session signing secret; at least 32 characters.                                        |
 | `BETTER_AUTH_URL`      | no       | `http://localhost:4000` | Origin the browser reaches the API on. Must match, or cookies are issued for the wrong host. |
+| `BETTER_AUTH_COOKIE_DOMAIN` | no  | —                       | Optional parent domain (e.g. `.iwifunni.cc`) to share auth cookies across web and API subdomains. |
 | `GITHUB_CLIENT_ID`     | no       | —                       | GitHub OAuth client id.                                                               |
 | `GITHUB_CLIENT_SECRET` | no       | —                       | GitHub OAuth client secret.                                                           |
 | `GOOGLE_CLIENT_ID`     | no       | —                       | Google OAuth client id.                                                               |

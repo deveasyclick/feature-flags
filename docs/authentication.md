@@ -134,7 +134,10 @@ API on.
 
 The intended production arrangement is the API proxied under the web origin so the
 cookie is first-party — a future commitment, not today's behaviour, and **not**
-implemented with Next.js rewrites. See `docs/architecture.md §8.3`.
+implemented with Next.js rewrites. See `docs/architecture.md §8.3`. Where production
+instead hosts the dashboard and API on separate subdomains of the same site, setting
+`BETTER_AUTH_COOKIE_DOMAIN` enables Better Auth's cross-subdomain cookies so the
+dashboard's server can also read the session cookie.
 
 ## Account and profile endpoints
 

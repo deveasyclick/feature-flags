@@ -121,11 +121,7 @@ export function SignInForm({
   }
 
   function handleProvider(provider: OAuthProvider) {
-    return run(provider, async (signal) => {
-      await signInWithProvider(provider, signal);
-
-      goToDashboard();
-    });
+    return run(provider, (signal) => signInWithProvider(provider, signal));
   }
 
   function handleResend() {

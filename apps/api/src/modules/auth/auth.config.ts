@@ -137,6 +137,14 @@ export function createAuthConfig(emailService: EmailService) {
     },
 
     advanced: {
+      ...(env.betterAuthCookieDomain
+        ? {
+            crossSubDomainCookies: {
+              enabled: true,
+              domain: env.betterAuthCookieDomain,
+            },
+          }
+        : {}),
       defaultCookieAttributes: {
         sameSite: "lax",
         secure: isProduction,
