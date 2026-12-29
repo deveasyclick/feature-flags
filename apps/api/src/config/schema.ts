@@ -25,6 +25,10 @@ export const ConfigSchema = z
     DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
     REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(600),
 
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+
     REDIS_URL: optionalString,
 
     BETTER_AUTH_SECRET: z
@@ -55,6 +59,7 @@ export const ConfigSchema = z
     databaseUrl: value.DATABASE_URL,
     databasePoolMax: value.DATABASE_POOL_MAX,
     requestsPerMinute: value.REQUESTS_PER_MINUTE,
+    logLevel: value.LOG_LEVEL,
     redisUrl: value.REDIS_URL,
     betterAuthSecret: value.BETTER_AUTH_SECRET,
     betterAuthUrl: value.BETTER_AUTH_URL,

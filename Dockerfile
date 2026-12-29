@@ -38,6 +38,7 @@ COPY --chown=node:node --from=builder /app/packages ./packages
 COPY --chown=node:node --from=builder /app/apps/api/package.json ./apps/api/
 COPY --chown=node:node --from=builder /app/apps/api/node_modules ./apps/api/node_modules
 COPY --chown=node:node --from=builder /app/apps/api/dist ./apps/api/dist
+COPY --chown=node:node --from=builder /app/apps/api/instrument.mjs ./apps/api/
 
 WORKDIR /app/apps/api
 USER node
@@ -45,7 +46,7 @@ EXPOSE 8080
 
 # The workspace packages ship TypeScript; Node 24 strips types at load, so the
 # built server needs no bundler and no tsx.
-CMD ["node", "dist/server.js"]
+CMD ["node", "--enable-source-maps", "--import", "./instrument.mjs", "dist/server.js"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8080) + '/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]

@@ -65,9 +65,9 @@ From the repository root:
 
 | Command                           | Description                                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------------------------- |
-| `pnpm --filter api dev`           | `tsx watch src/server.ts`                                                                    |
+| `pnpm --filter api dev`           | `tsx watch --import ./instrument.mjs src/server.ts`                                          |
 | `pnpm --filter api build`         | `tsc --project tsconfig.build.json`, then copies the `.mjml` templates beside the emitted JS |
-| `pnpm --filter api start`         | `node dist/server.js` — run `build` first                                                    |
+| `pnpm --filter api start`         | `node --enable-source-maps --import ./instrument.mjs dist/server.js` — run `build` first     |
 | `pnpm --filter api typecheck`     | `tsc --noEmit`                                                                               |
 | `pnpm --filter api lint`          | `biome lint src`                                                                             |
 | `pnpm --filter api format`        | `biome format --write src`                                                                   |

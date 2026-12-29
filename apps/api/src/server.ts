@@ -1,6 +1,7 @@
 import net from "node:net";
 
 import { serve } from "@hono/node-server";
+import { trace } from "@opentelemetry/api";
 
 import {
   app,
@@ -10,6 +11,14 @@ import {
 } from "./app.js";
 import { env } from "./config/index.js";
 import { closeDatabase } from "./db/client.js";
+import { logger } from "./shared/logger.js";
+import {
+  recordError,
+  recordSchedulerSuccess,
+  shutdownTelemetry,
+} from "./shared/telemetry.js";
+
+const tracer = trace.getTracer("iwifunni-api");
 
 const HOST = "0.0.0.0";
 const OUTBOUND_CONNECT_ATTEMPT_TIMEOUT_MS = 1500;
@@ -21,8 +30,9 @@ net.setDefaultAutoSelectFamilyAttemptTimeout(
 );
 
 const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
-  console.info(
-    `[api] listening on http://${HOST}:${info.port} (${env.nodeEnv})`,
+  logger.info(
+    { host: HOST, port: info.port, environment: env.nodeEnv },
+    "api listening",
   );
 });
 
@@ -32,35 +42,49 @@ let shuttingDown = false;
 let scheduling = false;
 let schedulingRun: Promise<void> = Promise.resolve();
 let nextRetentionAt = 0;
-const scheduleTimer = setInterval(() => {
-  if (scheduling || shuttingDown) return;
-  scheduling = true;
-  schedulingRun = runDueFlagSchedules()
-    .then(async () => {
-      await runFlagRollbackPolicies();
+
+async function runScheduledWork(): Promise<void> {
+  await tracer.startActiveSpan("scheduler.run", async (span) => {
+    try {
+      const dueChanges = await runDueFlagSchedules();
+      const rollbacks = await runFlagRollbackPolicies();
+      span.setAttribute("scheduler.due_changes", dueChanges);
+      span.setAttribute("scheduler.rollbacks", rollbacks);
+
       if (Date.now() >= nextRetentionAt) {
         await retainEvaluationEvents();
         nextRetentionAt = Date.now() + 3_600_000;
+        span.setAttribute("scheduler.retention_ran", true);
       }
-    })
-    .catch((error: unknown) => {
-      console.error("[scheduler] run failed", error);
-    })
-    .finally(() => {
-      scheduling = false;
-    });
+
+      recordSchedulerSuccess();
+    } catch (error) {
+      recordError(error, span);
+      logger.error({ err: error }, "scheduler run failed");
+    } finally {
+      span.end();
+    }
+  });
+}
+
+const scheduleTimer = setInterval(() => {
+  if (scheduling || shuttingDown) return;
+  scheduling = true;
+  schedulingRun = runScheduledWork().finally(() => {
+    scheduling = false;
+  });
 }, 15_000);
 scheduleTimer.unref();
 
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) {
-    console.warn(`[api] ${signal} again — exiting immediately`);
+    logger.warn({ signal }, "shutdown signal repeated, exiting immediately");
     process.exit(1);
   }
 
   shuttingDown = true;
   clearInterval(scheduleTimer);
-  console.info(`[api] ${signal} received, shutting down`);
+  logger.info({ signal }, "shutdown signal received");
 
   const drainTimeout = setTimeout(() => {
     if (
@@ -77,6 +101,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
 
   await schedulingRun;
   await closeDatabase();
+  await shutdownTelemetry();
   process.exit(0);
 }
 

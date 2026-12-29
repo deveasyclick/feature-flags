@@ -1,8 +1,12 @@
-// This file configures the initialization of Sentry on the client.
-// The added config here will be used whenever a users loads a page in their browser.
-// https://docs.sentry.io/platforms/javascript/guides/nextjs/
+// This file configures the browser instrumentation. The added config here will
+// be used whenever a user loads a page in their browser. Next runs it before
+// hydration.
 
-import * as Sentry from "@sentry/nextjs";
+import {
+  getWebInstrumentations,
+  initializeFaro,
+} from "@grafana/faro-web-sdk";
+import { TracingInstrumentation } from "@grafana/faro-web-tracing";
 import posthog from "posthog-js";
 
 import env from "shared/env";
@@ -30,29 +34,14 @@ if (env.analyticsKey && env.analyticsHost) {
   });
 }
 
-Sentry.init({
-  dsn: "https://eb94aae893432ff135c186933faf1aba@o4512258656829440.ingest.de.sentry.io/4512258666463312",
-
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
-
-  // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
-
-  // Define how likely Replay events are sampled.
-  // This sets the sample rate to be 10%. You may want to set it to 100% while
-  // in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
-
-  // Define how likely Replay events are sampled when an error occurs.
-  replaysOnErrorSampleRate: 1.0,
-
-  dataCollection: {
-    // To disable sending user data and HTTP bodies, uncomment the lines below. For more info visit:
-    // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#dataCollection
-    // userInfo: false,
-    // httpBodies: [],
-  },
-});
-
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+if (env.faroUrl) {
+  initializeFaro({
+    url: env.faroUrl,
+    apiKey: env.faroApiKey,
+    app: { name: "iwifunni-web" },
+    instrumentations: [
+      ...getWebInstrumentations({ captureConsole: false }),
+      new TracingInstrumentation(),
+    ],
+  });
+}

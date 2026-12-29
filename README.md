@@ -414,6 +414,7 @@ The durable reference lives in [`docs/`](docs/README.md).
 | [`authentication.md`](docs/authentication.md) | Sessions, workspaces, email codes, OAuth and API keys |
 | [`testing.md`](docs/testing.md) | Test suite, database and expectations |
 | [`development.md`](docs/development.md) | Setup, configuration, migrations and operations |
+| [`observability.md`](docs/observability.md) | Logging, OpenTelemetry traces, Grafana Cloud stack, error handling and alerting |
 
 Every document ends with a `Status` section, so what is implemented, what is partial and what
 is not built is stated next to the subject rather than collected in one place.

@@ -73,6 +73,15 @@ const env = {
   // every test do.
   analyticsKey: readOptionalPublic(process.env.NEXT_PUBLIC_POSTHOG_KEY),
   analyticsHost: readOptionalPublic(process.env.NEXT_PUBLIC_POSTHOG_HOST),
+  // Grafana Faro (Frontend Observability). Optional: without the URL the
+  // browser SDK is never initialised and PostHog remains the only client-side
+  // error reporter.
+  faroUrl: readOptionalPublic(process.env.NEXT_PUBLIC_FARO_URL),
+  faroApiKey: readOptionalPublic(process.env.NEXT_PUBLIC_FARO_API_KEY),
+  // Server-only. Feeds the service name on OpenTelemetry spans exported to
+  // Grafana Cloud Tempo. Unused in the browser bundle, where it stays empty.
+  otelServiceName: process.env.OTEL_SERVICE_NAME?.trim() || "iwifunni-web",
+  otelEndpoint: readOptionalPublic(process.env.OTEL_EXPORTER_OTLP_ENDPOINT),
 } as const;
 
 export default env;

@@ -1,0 +1,79 @@
+// Grafana Alloy on the Dokku host.
+//
+// Tails Docker stdout/stderr for Dokku app containers (named
+// `<app>.<process>.<index>`) plus the `dokku` systemd unit (deploy output) and
+// ships them to Grafana Cloud Loki. Credentials come from
+// `/etc/alloy/secrets.env` via a systemd EnvironmentFile drop-in.
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Drop every container except Dokku app containers, and turn the container
+// name into `app` and `process` stream labels.
+discovery.relabel "dokku_apps" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/([^.]+)\\.([^.]+)\\.\\d+"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/([^.]+)\\.([^.]+)\\.\\d+"
+    target_label  = "app"
+    replacement   = "$1"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/([^.]+)\\.([^.]+)\\.\\d+"
+    target_label  = "process"
+    replacement   = "$2"
+  }
+}
+
+loki.source.docker "dokku_apps" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.dokku_apps.output
+  forward_to = [loki.process.drop_healthz.receiver]
+}
+
+// Dokku deploy and restart messages go to systemd, not to container stdout.
+loki.source.journal "dokku" {
+  matches = "_SYSTEMD_UNIT=dokku.service"
+  labels  = {
+    app     = "dokku",
+    process = "deploy",
+  }
+  forward_to = [loki.process.drop_healthz.receiver]
+}
+
+// Successful /healthz probes are frequent and low value; drop them so they do
+// not consume Loki's ingestion quota.
+loki.process "drop_healthz" {
+  forward_to = [loki.write.grafana_cloud.receiver]
+
+  stage.drop {
+    expression          = ".*\"path\":\"/healthz\".*"
+    drop_counter_reason = "healthcheck"
+  }
+}
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = "https://logs-prod-XXX.grafana.net/loki/api/v1/push"
+
+    basic_auth {
+      username = sys.env("GRAFANA_LOKI_USER")
+      password = sys.env("GRAFANA_LOKI_TOKEN")
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 
 import { env } from "../config/index.js";
+import { logger } from "../shared/logger.js";
 
 const { Pool } = pg;
 
@@ -18,7 +19,7 @@ export const pool = new Pool({
 
 /** Surface pool-level failures instead of letting them crash the process. */
 pool.on("error", (error) => {
-  console.error("[db] idle client error", error);
+  logger.error({ err: error }, "idle database client error");
 });
 
 export const db = drizzle(pool);

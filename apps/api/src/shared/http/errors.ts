@@ -2,6 +2,8 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 import { ERROR_CODE } from "../constants.js";
+import { logger } from "../logger.js";
+import { currentSpan, recordError } from "../telemetry.js";
 
 type ErrorCode = (typeof ERROR_CODE)[keyof typeof ERROR_CODE];
 
@@ -104,7 +106,16 @@ export function errorResponse(c: Context, error: unknown) {
     );
   }
 
-  console.error("[api] unhandled error", error);
+  recordError(error, currentSpan());
+  logger.error(
+    {
+      err: error,
+      method: c.req.method,
+      path: c.req.path,
+      request_id: c.req.header("x-request-id"),
+    },
+    "unhandled error",
+  );
 
   return c.json(
     {
