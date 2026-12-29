@@ -12,7 +12,6 @@ import {
   createAnalyticsRoutes,
 } from "./modules/analytics/index.js";
 import { cors } from "hono/cors";
-import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
 import { bodyLimit } from "hono/body-limit";
 import { createRequestLimits } from "./middleware/request-limits.js";
@@ -86,7 +85,8 @@ import { createWorkspaceRoutes } from "./modules/workspace/workspace.routes.js";
 import { WorkspaceService } from "./modules/workspace/workspace.service.js";
 import { dashboardOrigins } from "./shared/constants.js";
 import { ApiError, errorResponse } from "./shared/http/errors.js";
-import { sentry } from "@sentry/hono/node";
+import { logger } from "./shared/logger.js";
+import { createRequestLogging } from "./middleware/request-logging.js";
 
 const emailService = new EmailService(
   runtimeEnvironment === "test"
@@ -95,8 +95,12 @@ const emailService = new EmailService(
   new EmailRenderer(),
 );
 
-console.info(
-  `[email] Brevo transport configured, sending from ${env.emailFrom}`,
+logger.info(
+  {
+    email_from: env.emailFrom,
+    transport: runtimeEnvironment === "test" ? "test" : "brevo",
+  },
+  "email transport configured",
 );
 
 /**
@@ -312,6 +316,7 @@ const workspaceRoutes = createWorkspaceRoutes({
 
 export const app = new Hono();
 
+app.use("*", createRequestLogging());
 app.use("*", secureHeaders());
 app.use(
   "*",
@@ -328,9 +333,6 @@ app.use(
     runtimeEnvironment === "test" ? 0 : env.requestsPerMinute,
   ),
 );
-app.use("*", logger());
-app.use(sentry(app));
-
 app.use("*", (c, next) =>
   cors({
     origin: c.req.path === "/v1/sdk/evaluate" ? "*" : dashboardOrigins,

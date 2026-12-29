@@ -1,7 +1,10 @@
+import { inspect } from "node:util";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EmailRenderer } from "../../modules/email/email.renderer.js";
 import { EmailService } from "../../modules/email/email.service.js";
+import { logger } from "../../shared/logger.js";
 import type {
   EmailReceipt,
   EmailTransport,
@@ -51,7 +54,7 @@ describe("EmailService", () => {
   });
 
   it("reports an invalid variable bag as a failure instead of throwing", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
     const messages: TransactionalEmail[] = [];
     const result = await service(recordingTransport(messages)).send({
       template: "passwordResetCode",
@@ -61,13 +64,13 @@ describe("EmailService", () => {
 
     expect(result.status).toBe("failed");
     expect(messages).toHaveLength(0);
-    expect(logged.mock.calls.flat().join("\n")).toContain(
+    expect(inspect(logged.mock.calls, { depth: 6 })).toContain(
       "Invalid email template variables",
     );
   });
 
   it("reports a provider failure without throwing or leaking the code", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
     const failing: EmailTransport = {
       async send() {
         throw new Error("Brevo answered 401");
@@ -80,6 +83,6 @@ describe("EmailService", () => {
     });
 
     expect(result.status).toBe("failed");
-    expect(logged.mock.calls.flat().join("\n")).not.toContain(code);
+    expect(inspect(logged.mock.calls, { depth: 6 })).not.toContain(code);
   });
 });

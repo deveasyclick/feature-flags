@@ -17,6 +17,7 @@ it. Everything below is the durable reference.
 | [`authentication.md`](authentication.md)       | Identity and credentials: sessions, workspaces, email codes, OAuth, API keys                     |
 | [`testing.md`](testing.md)                     | How the API suite runs, its database, its isolation strategy and what it is expected to cover    |
 | [`development.md`](development.md)             | Local setup: prerequisites, ports, env files, migrations, commands, health and operations        |
+| [`observability.md`](observability.md)         | Logging, OpenTelemetry traces, Grafana Cloud stack, error handling and alerting                  |
 
 The dashboard keeps its own document at [`apps/web/README.md`](../apps/web/README.md),
 covering its routes, components, design tokens and the screens that are not yet API-backed.

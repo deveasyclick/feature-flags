@@ -253,9 +253,12 @@ The ten product events, each captured only after its write succeeds:
 | `api_key_rotated` | `components/app/api-keys/rotate-api-key-dialog.tsx` |
 
 The API carries no PostHog client: a server-side integration was tried and
-removed, so one action is never captured twice. Sentry remains the error tracker;
-`app/global-error.tsx` reports a boundary failure to both so the PostHog
-exception links to the session it happened in.
+removed, so one action is never captured twice. Browser errors are reported to
+PostHog and, when `NEXT_PUBLIC_FARO_URL` is configured, to Grafana Faro
+(`instrumentation-client.ts`); `app/global-error.tsx` forwards boundary failures
+to both so the PostHog exception links to the session it happened in. Server
+traces and request errors go to Grafana Cloud through `@vercel/otel`
+(instrumentation.ts); see [docs/observability.md](../../docs/observability.md).
 
 ## Notes
 

@@ -102,6 +102,7 @@ or invalid value and the process exits at startup.
 | `BREVO_API_KEY`        | yes      | —                       | Brevo transactional email key; trimmed, at least 5 characters.                         |
 | `EMAIL_FROM`           | yes      | —                       | Sender address for verification and reset mail; must be an email address.              |
 | `EMAIL_SENDER_NAME`    | no       | `Iwifunni`               | Sender name a recipient sees.                                                          |
+| `LOG_LEVEL`            | no       | `info`                  | pino level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`). Tests run silent. |
 
 Validated at startup: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BREVO_API_KEY`, `EMAIL_FROM`.
 
@@ -121,7 +122,15 @@ setup belongs to [docs/authentication.md](authentication.md).
 | `NEXT_PUBLIC_API_URL` | production builds only | `http://localhost:4000` | API base URL as reached from the browser; production throws when missing, trailing slashes stripped. |
 | `API_INTERNAL_URL`    | no                     | `http://localhost:4000` | Server-only base URL Server Components call without a round trip through the public origin. |
 
+| `NEXT_PUBLIC_FARO_URL` | no | — | Grafana Faro collector URL; optional, enables browser error/trace reporting. |
+| `NEXT_PUBLIC_FARO_API_KEY` | no | — | Faro app API key, if the collector requires one. |
+
 Only `NEXT_PUBLIC_`-prefixed variables reach the browser; `API_INTERNAL_URL` is server-only.
+
+Observability variables (`LOG_LEVEL`, `OTEL_*`, Faro) are documented in
+[observability.md](observability.md). The OpenTelemetry SDKs read the standard `OTEL_*`
+variables themselves; the API loads `.env` from `instrument.mjs` before the config module
+runs.
 
 ## Migrations and the schema workflow
 
@@ -148,7 +157,7 @@ Run these from the repository root; the root scripts recurse across the workspac
 | `pnpm dev:web`     | `pnpm --filter web dev`                 | Dashboard only.                                                                                   |
 | `pnpm dev:api`     | `pnpm --filter api dev`                 | API only.                                                                                         |
 | `pnpm build`       | `pnpm --recursive build`                | Builds **both** apps: `tsc --project tsconfig.build.json` plus the email-template copy in `apps/api`, and `next build` in `apps/web`. |
-| `pnpm start`       | `pnpm --filter web start`               | Serves the web production build (`next start`). The API entry is `pnpm --filter api start` (`node dist/server.js`), after a build. |
+| `pnpm start`       | `pnpm --filter web start`               | Serves the web production build (`next start`). The API entry is `pnpm --filter api start` (`node --enable-source-maps --import ./instrument.mjs dist/server.js`), after a build. |
 | `pnpm lint`        | `pnpm --recursive lint`                 | Runs **both** linters: biome in `apps/api` and eslint in `apps/web`.                              |
 | `pnpm typecheck`   | `pnpm --recursive typecheck`            | `tsc --noEmit` in `packages/contracts`, `apps/api` and `apps/web`.                                |
 | `pnpm test`        | `pnpm --recursive test`                 | `vitest run` in `apps/api`; no other workspace declares a test script.                             |
@@ -183,8 +192,8 @@ Neither is behind session middleware: they and `/api/auth/*` form the unauthenti
 
 `apps/api/src/app.ts` applies global middleware in this order:
 
-1. `secureHeaders()` on every route.
-2. `logger()` — Hono's request logger.
+1. `createRequestLogging()` — structured request logs and the `x-request-id` response header.
+2. `secureHeaders()` on every route.
 3. CORS, built per request: `origin` returns the request origin only when it is in the allowlist
    literal in `app.ts`, with `credentials: true`, allowed headers `Content-Type` and
    `Authorization`, methods `GET`, `POST`, `PATCH`, `PUT`, `DELETE`, `OPTIONS`, and `maxAge` 600.
@@ -192,9 +201,11 @@ Neither is behind session middleware: they and `/api/auth/*` form the unauthenti
    Hono and Better Auth compare it as an exact string, so an entry ending in `/` matches nothing
    and silently fails every preflight.
 
-Logging today is Hono's request logger plus direct `console` output: `console.info` on startup, and
-`console.warn` on a repeated shutdown signal. `pino` is declared as a dependency of `apps/api`, but
-nothing under `apps/api/src` imports it, so there is no structured application logger yet.
+The API logs structured JSON through `apps/api/src/shared/logger.ts` (pino). Every line carries the
+active OpenTelemetry `trace_id`/`span_id`; errors include the serialized exception. Startup, shutdown,
+request logs, email delivery, database pool errors and scheduler failures all use this logger. The
+scheduler loop runs inside a `scheduler.run` span and records errors on it. See
+[observability.md](observability.md) for the Grafana Cloud stack, OpenTelemetry setup and alerting.
 
 `src/server.ts` installs `SIGTERM` and `SIGINT` handlers. The first signal stops accepting connections
 and awaits `server.close()` so in-flight requests finish, then drains the pool and exits 0; the listener
@@ -209,17 +220,18 @@ recorded in `apps/api/.env.example`: keep `instances × DATABASE_POOL_MAX` below
 
 - Three dashboard surfaces are fixtures rather than API data: analytics, billing and SDK install snippets
   ([apps/web/README.md](../apps/web/README.md) lists these and the disabled controls).
-- The API has no metrics endpoint, no billing endpoint, no segment-membership endpoint, no `GET` for
-  preferences or notifications, and no project archive ([docs/architecture.md](architecture.md) §9).
+- The API has no Prometheus scrape endpoint (metrics are pushed over OTLP), no billing endpoint, no
+  segment-membership endpoint, no `GET` for preferences or notifications, and no project archive
+  ([docs/architecture.md](architecture.md) §9).
 
 ## Status
 
 - **Exists** — the Compose stack; committed `.env.example` templates; startup-validated API
   configuration; the web env loader; `/healthz` and `/readyz`; graceful shutdown; the command surface.
 - **Partial** — Redis is configurable but off the critical path (`/readyz` reports `not_configured`);
-  baseline migrations are committed and replayed by the test harness; `pino` is
-  installed but unused; `packages/contracts` has only `typecheck` and `apps/web` no test script.
-- **Not built** — no metrics, billing, segment-membership, preferences, notifications or
+  baseline migrations are committed and replayed by the test harness;
+  `packages/contracts` has only `typecheck` and `apps/web` no test script.
+- **Not built** — no billing, segment-membership, preferences, notifications or
   project-archive endpoints ([docs/architecture.md](architecture.md) §9).
 
 ## Where it lives
@@ -236,8 +248,11 @@ recorded in `apps/api/.env.example`: keep `instances × DATABASE_POOL_MAX` below
 - `apps/api/src/config/schema.ts` — the zod schema and defaults.
 - `apps/web/next.config.ts` — loads `apps/web/.env` before the build.
 - `apps/web/shared/env.ts` — the dashboard's only config reader.
-- `apps/api/src/server.ts` — listener, startup log and shutdown sequence.
+- `apps/api/src/server.ts` — listener, scheduler loop, startup log and shutdown sequence.
+- `apps/api/instrument.mjs` — OpenTelemetry SDK bootstrap loaded with `--import`.
 - `apps/api/src/app.ts` — global middleware, `/healthz`, `/readyz`, error handling.
+- `apps/api/src/shared/logger.ts` — the pino logger and trace-context mixin.
+- `ops/` — Grafana Alloy config and Grafana Cloud setup notes.
 - `apps/api/src/db/client.ts` — the connection pool and `closeDatabase`.
 - `apps/api/drizzle.config.ts` — drizzle-kit schema barrel and output directory.
 - `apps/api/vitest.config.ts` — test runner configuration and its prerequisites.

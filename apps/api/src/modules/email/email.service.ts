@@ -1,3 +1,4 @@
+import { logger } from "../../shared/logger.js";
 import type {
   EmailSendResult,
   EmailTransport,
@@ -30,17 +31,20 @@ export class EmailService {
         ...rendered,
       });
 
-      console.info(
-        `[email] sent "${rendered.subject}" to ${message.to}${
-          receipt.messageId ? ` (${receipt.messageId})` : ""
-        }`,
+      logger.info(
+        {
+          to: message.to,
+          subject: rendered.subject,
+          message_id: receipt.messageId,
+        },
+        "email sent",
       );
 
       return { status: "sent", messageId: receipt.messageId };
     } catch (error) {
-      console.error(
-        `[email] delivery to ${message.to} failed`,
-        error instanceof Error ? error.message : error,
+      logger.error(
+        { err: error, to: message.to },
+        "email delivery failed",
       );
 
       return { status: "failed", error };

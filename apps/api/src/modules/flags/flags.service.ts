@@ -41,6 +41,7 @@ import {
 import { writeAuditLog } from "../../db/audit.js";
 import { db } from "../../db/client.js";
 import { ApiError } from "../../shared/http/errors.js";
+import { logger } from "../../shared/logger.js";
 import { decodeCursor, toPage } from "../../shared/pagination.js";
 import type { Transaction } from "../../shared/types/db.js";
 import type { Page } from "../../shared/types/pagination.js";
@@ -1170,7 +1171,10 @@ export class FlagsService {
               ? error.message
               : "The scheduled change could not be applied.";
           if (!(error instanceof ApiError))
-            console.error("[scheduler] change failed", error);
+            logger.error(
+              { err: error, schedule_id: row.id },
+              "scheduled change failed",
+            );
         }
         await this.repository.finishSchedule(tx, row.id, failureReason);
         if (failureReason)

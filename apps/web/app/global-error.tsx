@@ -1,10 +1,11 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
+import { faro } from "@grafana/faro-web-sdk";
 import NextError from "next/error";
 import { useEffect } from "react";
 
 import { captureException } from "@/shared/analytics";
+import env from "shared/env";
 
 export default function GlobalError({
   error,
@@ -12,12 +13,15 @@ export default function GlobalError({
   readonly error: Error & { digest?: string };
 }) {
   useEffect(() => {
-    // Sentry stays the error tracker; PostHog receives the exception too so the
-    // failure links to the session it happened in. React hands a rendering
-    // failure to this boundary rather than to the SDK's global handlers, so this
-    // call is what gets it there.
-    Sentry.captureException(error);
+    // PostHog receives the exception so the failure links to the session it
+    // happened in. React hands a rendering failure to this boundary rather than
+    // to the global handlers, so it has to be pushed to Grafana Faro
+    // explicitly as well.
     captureException(error);
+
+    if (env.faroUrl) {
+      faro.api.pushError(error);
+    }
   }, [error]);
 
   return (
