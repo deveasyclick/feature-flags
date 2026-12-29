@@ -8,7 +8,7 @@ its [README](../apps/web/README.md); decisions are cited from [docs/architecture
 | Requirement    | Version                  | Declared in                             |
 | -------------- | ------------------------ | --------------------------------------- |
 | Node.js        | `>=20.9.0`               | `engines.node` in `package.json`        |
-| pnpm           | `12.4.1`                 | `packageManager` in `package.json`      |
+| pnpm           | `12.31.0`                | `packageManager` in `package.json`      |
 | PostgreSQL     | image `postgres:17`      | `docker-compose.yml`                    |
 | Redis          | image `redis:8`          | `docker-compose.yml`                    |
 | Docker Compose | v2 — `docker compose up` | command comment in `docker-compose.yml` |
